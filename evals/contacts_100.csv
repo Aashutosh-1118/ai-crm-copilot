@@ -1,0 +1,4 @@
+id,name,email,company,message,expected_intent,expected_priority
+1,Asha Verma,asha@example.com,Demo Labs,Can we see a demo of your support chatbot?,,
+2,Ravi Nair,ravi@example.org,,What does your product cost?,,
+3,Meera Shah,meera@example.net,Sample Traders,I cannot log in to my account.,,
