@@ -75,3 +75,20 @@ class AnalysisResponse(LLMAnalysis):
 
     human_review_required: Literal[True] = True
     source: Literal["mock", "groq"]
+
+
+# ---- Phase 3: human approval -----------------------------------------------
+
+class ReviewCreated(BaseModel):
+    review_id: int
+    status: Literal["pending"]
+
+
+class ReviewStatus(BaseModel):
+    id: int
+    status: Literal["pending", "approved", "rejected", "send_failed"]
+    edited: bool
+    original: AnalysisResponse
+    final: AnalysisResponse
+    created_at: str
+    decided_at: str | None

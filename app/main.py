@@ -4,16 +4,18 @@ import os
 import sqlite3
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, Request, Response, status
+from fastapi import FastAPI, HTTPException, Request, Response, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
-from app import db, llm, rules
+from app import approval, db, llm, rules, telegram
 from app.schemas import (
     AnalysisResponse,
     AnalyzeRequest,
     ContactEnquiry,
     HealthResponse,
+    ReviewCreated,
+    ReviewStatus,
     WebhookResponse,
 )
 
@@ -25,7 +27,7 @@ logging.basicConfig(
 )
 logger = logging.getLogger("crm_copilot")
 
-app = FastAPI(title="AI CRM Copilot", version="0.2.0")
+app = FastAPI(title="AI CRM Copilot", version="0.3.0")
 
 
 def database_path() -> str:
@@ -85,3 +87,30 @@ def receive_contact(enquiry: ContactEnquiry, response: Response) -> WebhookRespo
 def analyze(request: AnalyzeRequest) -> AnalysisResponse:
     """Suggest a classification. Nothing is saved or sent to a CRM."""
     return llm.analyse_enquiry(request.message, request.company)
+
+
+@app.post("/review", response_model=ReviewCreated, status_code=status.HTTP_201_CREATED)
+def request_review(request: AnalyzeRequest) -> ReviewCreated:
+    """Analyse an enquiry and send it to the reviewer on Telegram."""
+    if not telegram.is_configured():
+        raise HTTPException(status_code=503, detail="telegram_not_configured")
+    analysis = llm.analyse_enquiry(request.message, request.company)
+    review_id = db.create_review(database_path(), analysis.model_dump())
+    try:
+        telegram.send_message(
+            approval.format_review(review_id, analysis, request.message),
+            approval.buttons(review_id),
+        )
+    except telegram.TelegramError as error:
+        db.close_review(database_path(), review_id, "send_failed")
+        logger.error("Review %s not sent: %s", review_id, error)
+        raise HTTPException(status_code=502, detail="telegram_failed") from None
+    return ReviewCreated(review_id=review_id, status="pending")
+
+
+@app.get("/reviews/{review_id}", response_model=ReviewStatus)
+def read_review(review_id: int) -> ReviewStatus:
+    review = db.get_review(database_path(), review_id)
+    if review is None:
+        raise HTTPException(status_code=404, detail="review_not_found")
+    return ReviewStatus(**review)

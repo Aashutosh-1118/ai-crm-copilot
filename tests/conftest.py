@@ -10,4 +10,7 @@ def client(tmp_path, monkeypatch) -> TestClient:
     monkeypatch.setenv("DATABASE_PATH", str(tmp_path / "test.db"))
     # Tests must never call the real API, whatever your .env says.
     monkeypatch.setenv("LLM_MODE", "mock")
+    # ...and must never message your real Telegram.
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "")
+    monkeypatch.setenv("TELEGRAM_CHAT_ID", "")
     return TestClient(app)
