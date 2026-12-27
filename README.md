@@ -109,3 +109,18 @@ In Groq mode the message and company are sent to Groq, so use fictional data onl
 
 **Security:** the webhook has no authentication yet. Keep it on your own machine
 (the default) and do not expose it to the internet. Use fictional data only.
+
+
+## Demo
+
+### Human approval on Telegram
+![Telegram approval](docs/images/1-telegram-approval.png)
+
+### HubSpot updated after approval
+![HubSpot fields](docs/images/2-hubspot-updated.png)
+
+### Loop protection
+![Second sync skipped](docs/images/3-loop-protection.png)
+
+### Duplicate detection
+![Duplicate enquiry](docs/images/4-duplicate-check.png)
