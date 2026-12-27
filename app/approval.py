@@ -103,7 +103,12 @@ def handle_update(db_path: str, update: dict) -> None:
         return
 
     if click:
-        telegram.call("answerCallbackQuery", {"callback_query_id": click["id"]})
+        # Only stops the button's loading spinner. It fails for old taps, and that
+        # must not stop the decision from being saved.
+        try:
+            telegram.call("answerCallbackQuery", {"callback_query_id": click["id"]})
+        except telegram.TelegramError as error:
+            logger.warning("Could not acknowledge the tap: %s", error)
         action, _, number = click.get("data", "").partition(":")
         if not number.isdigit():
             return

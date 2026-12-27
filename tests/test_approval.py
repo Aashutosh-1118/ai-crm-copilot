@@ -102,3 +102,18 @@ def test_token_is_not_logged(client, monkeypatch, caplog):
         telegram.call("getMe", {})
     assert "secret-token-123" not in str(error.value) + caplog.text
     assert logging.getLogger("httpx2").level == logging.WARNING
+
+
+def test_approval_saved_when_tap_acknowledgement_fails(client, sent, monkeypatch):
+    client.post("/review", json=BODY)
+    messages: list = []
+
+    def call(method, payload, **kwargs):
+        if method == "answerCallbackQuery":
+            raise telegram.TelegramError("answerCallbackQuery: query is too old")
+        messages.append(payload)
+
+    monkeypatch.setattr(telegram, "call", call)
+    run(click("approve"))
+    assert client.get("/reviews/1").json()["status"] == "approved"
+    assert "approved" in messages[-1]["text"]

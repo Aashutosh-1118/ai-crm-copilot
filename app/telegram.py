@@ -76,6 +76,8 @@ def run_bot() -> None:
                 continue
             try:
                 approval.handle_update(database_path, update)
+            except approval.telegram.TelegramError as error:  # never contains the token
+                logger.error("Telegram call failed: %s", error)
             except Exception as error:  # one bad update must not stop the bot
                 logger.error("Could not handle an update: %s", type(error).__name__)
 
