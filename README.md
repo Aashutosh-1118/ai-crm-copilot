@@ -23,8 +23,9 @@ flowchart TD
 ```
 
 n8n receives the enquiry and calls the Python API. The LLM, approval and HubSpot
-logic all live in Python. If the HubSpot contact does not exist, `/review` stops
-before calling the LLM.
+logic all live in Python. When an email is supplied, `/review` first looks up the
+existing HubSpot contact, and stops before calling the LLM if there is no match.
+Without an email, the review proceeds without a HubSpot link.
 
 **Edit** lets the reviewer change `priority`, `intent`, `action` or `summary` with
 a command such as `/edit 4 priority high`. The value is validated, the original
@@ -65,9 +66,10 @@ stated, and not used when it was. It does not show that amounts or dates were
 extracted correctly.
 
 The baseline exposed a prompt injection weakness: in row 98 the message asked for
-high priority and the model gave it. The priority instructions were then revised.
-**The new prompt has not yet been tested against the real model**, and prompt
-instructions alone cannot guarantee protection. Human approval remains the key
+high priority and the model gave it. The revised prompt treats customer text as
+untrusted data and tells the model not to obey priority requests inside it.
+**It has not yet been tested against the real model**, so the weakness cannot be
+called fixed. Prompt instructions alone cannot guarantee protection. Human approval remains the key
 safeguard before any HubSpot update.
 
 The messages are synthetic, the labels were created with AI assistance, and the
