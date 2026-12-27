@@ -57,11 +57,13 @@ async def handle_database_error(request: Request, error: sqlite3.Error) -> JSONR
 @app.exception_handler(llm.LLMConfigError)
 async def handle_llm_config(request: Request, error: llm.LLMConfigError) -> JSONResponse:
     logger.error("LLM configuration problem: %s", error)
+    db.log_event(database_path(), "llm", None, "not_configured")
     return JSONResponse(status_code=503, content={"error": "llm_not_configured"})
 
 
 @app.exception_handler(llm.LLMError)
 async def handle_llm_failure(request: Request, error: llm.LLMError) -> JSONResponse:
+    db.log_event(database_path(), "llm", None, "failed")
     return JSONResponse(status_code=502, content={"error": "llm_failed", "reason": str(error)})
 
 
@@ -104,6 +106,7 @@ def request_review(request: ReviewRequest) -> ReviewCreated:
             contact_id = hubspot.find_contact_id(request.email)
         except hubspot.HubSpotError as error:
             logger.error("Contact lookup failed: %s", error)
+            db.log_event(database_path(), "hubspot_lookup", None, f"failed:{error}")
             code = {"contact_not_found": 404, "not_configured": 503}.get(str(error), 502)
             raise HTTPException(status_code=code, detail=f"hubspot_{error}") from None
 

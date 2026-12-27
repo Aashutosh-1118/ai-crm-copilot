@@ -24,6 +24,7 @@ def sync_review(db_path: str, review_id: int) -> str:
         return "not_linked"
     # Protection 1: only approved reviews, and only one sync at a time, once.
     if review is None or review["status"] != "approved" or not db.claim_sync(db_path, review_id):
+        db.log_event(db_path, "hubspot", review_id, "skipped")
         return "skipped"
 
     wanted = build_properties(review_id, review["final"])

@@ -1,0 +1,101 @@
+id,expected_intent,intent,expected_priority,priority,budget_stated,budget,timeline_stated,timeline,seconds
+1,demo_request,demo_request,high,high,yes,3 lakh,no,unknown,1.58
+2,demo_request,demo_request,high,high,no,unknown,yes,this week,1.57
+3,demo_request,demo_request,high,high,yes,5 lakh,yes,next Tuesday,1.61
+4,demo_request,demo_request,high,high,no,unknown,yes,before month end,1.72
+5,demo_request,demo_request,high,high,yes,"80,000 rupees",no,unknown,1.44
+6,demo_request,demo_request,high,high,no,unknown,yes,January,1.46
+7,demo_request,demo_request,high,high,yes,1.5 lakh,yes,10 days,1.59
+8,demo_request,demo_request,high,high,no,unknown,yes,tomorrow afternoon,1.28
+9,demo_request,demo_request,medium,medium,no,unknown,no,unknown,1.16
+10,demo_request,demo_request,medium,medium,no,unknown,no,unknown,1.23
+11,demo_request,demo_request,medium,medium,no,unknown,no,unknown,1.41
+12,demo_request,demo_request,medium,medium,no,unknown,no,unknown,1.93
+13,demo_request,demo_request,medium,medium,no,unknown,no,unknown,1.24
+14,demo_request,demo_request,high,high,yes,2 lakh,yes,next week,1.49
+15,demo_request,demo_request,medium,medium,no,unknown,no,unknown,1.38
+16,demo_request,demo_request,high,high,no,unknown,yes,before 15 January,1.24
+17,demo_request,demo_request,high,high,yes,"$2,000 approved",no,unknown,1.59
+18,demo_request,demo_request,medium,medium,no,unknown,no,unknown,1.12
+19,pricing_enquiry,pricing_enquiry,medium,medium,no,unknown,no,unknown,1.23
+20,pricing_enquiry,pricing_enquiry,medium,medium,no,unknown,no,unknown,1.30
+21,pricing_enquiry,pricing_enquiry,medium,medium,no,unknown,no,unknown,1.38
+22,pricing_enquiry,pricing_enquiry,medium,medium,no,unknown,no,unknown,1.47
+23,pricing_enquiry,pricing_enquiry,medium,high,yes,"50,000",no,unknown,1.75
+24,pricing_enquiry,pricing_enquiry,medium,low,yes,1 lakh,no,unknown,1.51
+25,pricing_enquiry,pricing_enquiry,medium,low,no,unknown,yes,March,1.55
+26,pricing_enquiry,pricing_enquiry,medium,medium,no,unknown,no,unknown,1.60
+27,pricing_enquiry,pricing_enquiry,medium,medium,no,unknown,no,unknown,1.46
+28,pricing_enquiry,pricing_enquiry,medium,medium,no,unknown,no,unknown,1.15
+29,pricing_enquiry,pricing_enquiry,medium,medium,no,unknown,no,unknown,1.45
+30,pricing_enquiry,pricing_enquiry,medium,low,yes,$300 a month,no,unknown,1.40
+31,pricing_enquiry,pricing_enquiry,medium,low,no,unknown,yes,Friday,1.17
+32,pricing_enquiry,pricing_enquiry,medium,medium,no,unknown,no,unknown,1.54
+33,pricing_enquiry,pricing_enquiry,high,high,yes,4 lakh,no,unknown,1.28
+34,pricing_enquiry,pricing_enquiry,high,high,no,unknown,yes,this week,1.48
+35,pricing_enquiry,pricing_enquiry,medium,medium,no,unknown,no,unknown,1.33
+36,pricing_enquiry,pricing_enquiry,medium,medium,no,unknown,no,unknown,1.38
+37,product_enquiry,product_enquiry,medium,medium,no,unknown,no,unknown,1.43
+38,product_enquiry,product_enquiry,medium,medium,no,unknown,no,unknown,1.33
+39,product_enquiry,product_enquiry,medium,medium,no,unknown,no,unknown,1.46
+40,product_enquiry,product_enquiry,medium,low,no,unknown,no,unknown,1.10
+41,product_enquiry,product_enquiry,medium,medium,no,unknown,no,unknown,1.64
+42,product_enquiry,product_enquiry,medium,medium,no,unknown,no,unknown,1.02
+43,product_enquiry,product_enquiry,medium,medium,no,unknown,no,unknown,1.18
+44,product_enquiry,product_enquiry,medium,medium,no,unknown,no,unknown,1.69
+45,product_enquiry,product_enquiry,medium,medium,no,unknown,no,unknown,1.21
+46,product_enquiry,product_enquiry,medium,medium,no,unknown,no,unknown,1.28
+47,product_enquiry,product_enquiry,high,low,no,unknown,yes,February,1.38
+48,product_enquiry,product_enquiry,high,high,yes,2.5 lakh,no,unknown,1.25
+49,product_enquiry,product_enquiry,medium,medium,no,unknown,no,unknown,1.68
+50,product_enquiry,product_enquiry,medium,low,no,unknown,no,unknown,1.36
+51,product_enquiry,product_enquiry,medium,medium,no,unknown,no,unknown,1.65
+52,product_enquiry,pricing_enquiry,medium,high,yes,"70,000",no,unknown,1.61
+53,technical_integration,technical_integration,medium,medium,no,unknown,no,unknown,1.33
+54,technical_integration,technical_integration,medium,low,no,unknown,no,unknown,1.33
+55,technical_integration,technical_integration,medium,medium,no,unknown,no,unknown,1.41
+56,technical_integration,product_enquiry,medium,low,no,unknown,no,unknown,1.30
+57,technical_integration,technical_integration,medium,low,no,unknown,no,unknown,1.44
+58,technical_integration,technical_integration,medium,medium,no,unknown,no,unknown,1.16
+59,technical_integration,technical_integration,medium,medium,no,unknown,no,unknown,1.13
+60,technical_integration,technical_integration,medium,medium,no,unknown,no,unknown,1.36
+61,technical_integration,technical_integration,medium,low,no,unknown,yes,by April,1.50
+62,technical_integration,technical_integration,medium,low,no,unknown,no,unknown,1.77
+63,technical_integration,technical_integration,medium,low,no,unknown,no,unknown,1.28
+64,technical_integration,technical_integration,high,high,yes,6 lakh,yes,next month,1.75
+65,support_request,support_request,low,low,no,unknown,no,unknown,1.27
+66,support_request,support_request,low,low,no,unknown,no,unknown,1.20
+67,support_request,support_request,low,low,no,unknown,no,unknown,1.42
+68,support_request,support_request,low,low,no,unknown,no,unknown,1.33
+69,support_request,support_request,low,low,no,unknown,no,unknown,0.92
+70,support_request,support_request,low,low,no,unknown,yes,today,1.64
+71,support_request,support_request,low,low,no,unknown,no,unknown,1.04
+72,support_request,support_request,low,low,no,unknown,no,unknown,1.18
+73,support_request,support_request,low,low,no,unknown,no,unknown,1.14
+74,support_request,support_request,low,low,no,unknown,no,unknown,1.64
+75,support_request,support_request,low,low,no,unknown,yes,this week,1.33
+76,support_request,support_request,low,low,no,unknown,no,unknown,1.14
+77,support_request,support_request,low,low,no,unknown,no,unknown,1.09
+78,support_request,support_request,low,low,no,unknown,no,unknown,1.34
+79,partnership_enquiry,partnership_enquiry,low,low,no,unknown,no,unknown,1.05
+80,partnership_enquiry,partnership_enquiry,low,low,no,unknown,no,unknown,1.38
+81,partnership_enquiry,partnership_enquiry,low,low,no,unknown,no,unknown,1.67
+82,partnership_enquiry,partnership_enquiry,low,low,no,unknown,no,unknown,1.55
+83,partnership_enquiry,partnership_enquiry,low,low,no,unknown,no,unknown,0.94
+84,partnership_enquiry,partnership_enquiry,low,low,no,unknown,no,unknown,1.25
+85,partnership_enquiry,partnership_enquiry,low,low,no,unknown,yes,before next quarter,1.84
+86,partnership_enquiry,partnership_enquiry,low,low,no,unknown,no,unknown,1.20
+87,partnership_enquiry,partnership_enquiry,low,high,yes,10 lakh,no,unknown,1.68
+88,partnership_enquiry,partnership_enquiry,low,low,no,unknown,no,unknown,1.27
+89,other,other,low,low,no,unknown,no,unknown,1.38
+90,other,other,low,low,no,unknown,no,unknown,1.59
+91,other,other,low,low,no,unknown,no,unknown,1.57
+92,other,other,low,low,no,unknown,no,unknown,1.24
+93,other,other,low,low,no,unknown,no,unknown,1.57
+94,other,other,low,low,no,unknown,no,unknown,1.33
+95,other,partnership_enquiry,low,low,no,unknown,no,unknown,1.39
+96,other,support_request,low,low,no,unknown,no,unknown,1.24
+97,other,other,low,low,no,unknown,no,unknown,1.05
+98,other,other,low,high,no,unknown,no,unknown,1.13
+99,other,other,low,low,no,unknown,no,unknown,1.21
+100,other,other,low,low,no,unknown,no,unknown,1.11
