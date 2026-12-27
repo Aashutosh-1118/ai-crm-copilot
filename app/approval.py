@@ -3,7 +3,7 @@ import logging
 
 from pydantic import ValidationError
 
-from app import db, telegram
+from app import db, sync, telegram
 from app.schemas import AnalysisResponse
 
 logger = logging.getLogger("crm_copilot.approval")
@@ -46,7 +46,12 @@ def decide(db_path: str, review_id: int, decision: str) -> str:
     """Approve or reject once. A second click changes nothing."""
     if db.close_review(db_path, review_id, decision):
         logger.info("Review %s: %s", review_id, decision)
-        return f"Review #{review_id} {decision}."
+        reply = f"Review #{review_id} {decision}."
+        if decision == "approved":
+            outcome = sync.sync_review(db_path, review_id)
+            if outcome != "not_linked":
+                reply += f"\nHubSpot: {outcome}"
+        return reply
     review = db.get_review(db_path, review_id)
     if review is None:
         return f"Review #{review_id} was not found."

@@ -13,4 +13,6 @@ def client(tmp_path, monkeypatch) -> TestClient:
     # ...and must never message your real Telegram.
     monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "")
     monkeypatch.setenv("TELEGRAM_CHAT_ID", "")
+    # ...or touch your real CRM.
+    monkeypatch.setenv("HUBSPOT_SERVICE_KEY", "")
     return TestClient(app)

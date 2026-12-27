@@ -31,6 +31,18 @@ CREATE TABLE IF NOT EXISTS reviews (
 """
 
 
+# Which HubSpot contact a review belongs to. We keep the contact id, not the email.
+LINK_SCHEMA = """
+CREATE TABLE IF NOT EXISTS review_links (
+    review_id  INTEGER PRIMARY KEY,
+    contact_id TEXT NOT NULL,
+    sync       TEXT NOT NULL DEFAULT 'waiting',
+    error      TEXT,
+    synced_at  TEXT
+)
+"""
+
+
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
@@ -39,6 +51,7 @@ def _connect(db_path: str) -> sqlite3.Connection:
     connection = sqlite3.connect(db_path, timeout=5)
     connection.execute(SCHEMA)
     connection.execute(REVIEW_SCHEMA)
+    connection.execute(LINK_SCHEMA)
     return connection
 
 
@@ -107,3 +120,38 @@ def close_review(db_path: str, review_id: int, status: str) -> bool:
             "UPDATE reviews SET status = ?, decided_at = ? WHERE id = ? AND status = 'pending'",
             (status, _now(), review_id),
         ).rowcount == 1
+
+
+def link_contact(db_path: str, review_id: int, contact_id: str) -> None:
+    with closing(_connect(db_path)) as connection, connection:
+        connection.execute(
+            "INSERT INTO review_links (review_id, contact_id) VALUES (?, ?)",
+            (review_id, contact_id),
+        )
+
+
+def get_link(db_path: str, review_id: int) -> dict | None:
+    with closing(_connect(db_path)) as connection, connection:
+        connection.row_factory = sqlite3.Row
+        row = connection.execute(
+            "SELECT * FROM review_links WHERE review_id = ?", (review_id,)
+        ).fetchone()
+    return dict(row) if row else None
+
+
+def claim_sync(db_path: str, review_id: int) -> bool:
+    """Only one caller can move waiting/failed to syncing."""
+    with closing(_connect(db_path)) as connection, connection:
+        return connection.execute(
+            "UPDATE review_links SET sync = 'syncing', error = NULL "
+            "WHERE review_id = ? AND sync IN ('waiting', 'failed')",
+            (review_id,),
+        ).rowcount == 1
+
+
+def finish_sync(db_path: str, review_id: int, state: str, error: str | None) -> None:
+    with closing(_connect(db_path)) as connection, connection:
+        connection.execute(
+            "UPDATE review_links SET sync = ?, error = ?, synced_at = ? WHERE review_id = ?",
+            (state, error, _now() if state == "synced" else None, review_id),
+        )

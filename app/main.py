@@ -8,14 +8,16 @@ from fastapi import FastAPI, HTTPException, Request, Response, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
-from app import approval, db, llm, rules, telegram
+from app import approval, db, hubspot, llm, rules, sync, telegram
 from app.schemas import (
     AnalysisResponse,
     AnalyzeRequest,
     ContactEnquiry,
     HealthResponse,
     ReviewCreated,
+    ReviewRequest,
     ReviewStatus,
+    SyncResult,
     WebhookResponse,
 )
 
@@ -27,7 +29,7 @@ logging.basicConfig(
 )
 logger = logging.getLogger("crm_copilot")
 
-app = FastAPI(title="AI CRM Copilot", version="0.3.0")
+app = FastAPI(title="AI CRM Copilot", version="0.4.0")
 
 
 def database_path() -> str:
@@ -90,12 +92,25 @@ def analyze(request: AnalyzeRequest) -> AnalysisResponse:
 
 
 @app.post("/review", response_model=ReviewCreated, status_code=status.HTTP_201_CREATED)
-def request_review(request: AnalyzeRequest) -> ReviewCreated:
+def request_review(request: ReviewRequest) -> ReviewCreated:
     """Analyse an enquiry and send it to the reviewer on Telegram."""
     if not telegram.is_configured():
         raise HTTPException(status_code=503, detail="telegram_not_configured")
+
+    # Find the contact first. If it does not exist, stop; we never create one.
+    contact_id = None
+    if request.email:
+        try:
+            contact_id = hubspot.find_contact_id(request.email)
+        except hubspot.HubSpotError as error:
+            logger.error("Contact lookup failed: %s", error)
+            code = {"contact_not_found": 404, "not_configured": 503}.get(str(error), 502)
+            raise HTTPException(status_code=code, detail=f"hubspot_{error}") from None
+
     analysis = llm.analyse_enquiry(request.message, request.company)
     review_id = db.create_review(database_path(), analysis.model_dump())
+    if contact_id:
+        db.link_contact(database_path(), review_id, contact_id)
     try:
         telegram.send_message(
             approval.format_review(review_id, analysis, request.message),
@@ -113,4 +128,11 @@ def read_review(review_id: int) -> ReviewStatus:
     review = db.get_review(database_path(), review_id)
     if review is None:
         raise HTTPException(status_code=404, detail="review_not_found")
-    return ReviewStatus(**review)
+    link = db.get_link(database_path(), review_id) or {}
+    return ReviewStatus(**review, hubspot=link.get("sync"), hubspot_error=link.get("error"))
+
+
+@app.post("/reviews/{review_id}/sync", response_model=SyncResult)
+def retry_sync(review_id: int) -> SyncResult:
+    """Retry a failed HubSpot update. A finished sync is never repeated."""
+    return SyncResult(result=sync.sync_review(database_path(), review_id))

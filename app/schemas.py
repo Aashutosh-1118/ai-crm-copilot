@@ -79,6 +79,12 @@ class AnalysisResponse(LLMAnalysis):
 
 # ---- Phase 3: human approval -----------------------------------------------
 
+class ReviewRequest(AnalyzeRequest):
+    """Like /analyze, plus an email used only to find the HubSpot contact."""
+
+    email: str | None = Field(default=None, max_length=254, pattern=EMAIL_PATTERN)
+
+
 class ReviewCreated(BaseModel):
     review_id: int
     status: Literal["pending"]
@@ -92,3 +98,9 @@ class ReviewStatus(BaseModel):
     final: AnalysisResponse
     created_at: str
     decided_at: str | None
+    hubspot: Literal["waiting", "syncing", "synced", "failed"] | None = None
+    hubspot_error: str | None = None
+
+
+class SyncResult(BaseModel):
+    result: str
