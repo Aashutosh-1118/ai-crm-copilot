@@ -94,6 +94,11 @@ real-world accuracy.
 
 ![Duplicate check](docs/images/4-duplicate-check.png)
 
+**n8n workflow**
+
+![n8n workflow](docs/images/5-n8n-workflow.png)
+
+
 ## Setup (Windows PowerShell)
 
 You need Python (developed on 3.13), Docker Desktop, a Telegram bot and a HubSpot
