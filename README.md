@@ -1,126 +1,235 @@
 # AI CRM Copilot
 
-## 1. What it does
-When finished, it will take a new enquiry, have an LLM summarise and classify it
-(missing facts marked "unknown"), ask a human to Approve, Edit or Reject on
-Telegram or Slack, and only then update HubSpot.
+Sales enquiries arrive as free text. Someone has to read each one, judge how
+serious it is and copy that into the CRM. This project drafts that work with an
+LLM, **asks a person to approve it**, and only then updates HubSpot.
 
-**Today (Phase 2)** it receives, validates and de-duplicates enquiries, and analyses a
-message into fixed JSON.
+All contacts and companies used here are fictional.
 
-## 2. Architecture
-    Fictional enquiry
-          |
-    FastAPI webhook ----> validation ----> duplicate check (SQLite)   [built]
-          |
-    LLM, fixed JSON output (POST /analyze)                            [built]
-          |
-    Human approval: Telegram or Slack                                 [Phase 3]
-          |
-    HubSpot update with loop protection                               [Phase 4]
-          |
-    Logs, 100-contact evaluation                                      [Phase 5]
+## How it works
 
-n8n will connect these steps. `n8n/workflow.json` is a placeholder for now.
+```mermaid
+flowchart TD
+    A[Enquiry] --> B[n8n webhook]
+    B --> C["POST /webhook/contact: validate and check duplicates"]
+    C -->|duplicate| D[Reply: duplicate]
+    C -->|new| E["POST /review: find the existing HubSpot contact"]
+    E --> F[LLM returns fixed JSON]
+    F --> G{Review in Telegram}
+    G -->|Edit| H["Reviewer sends an /edit command"]
+    H -->|updated review, still pending| G
+    G -->|Reject| I[No CRM change]
+    G -->|Approve| J[Update five ai_ contact properties]
+```
 
-## 3. Folder structure
-    app/main.py       API endpoints and error handling
-    app/schemas.py    Input and output models
-    app/rules.py      Duplicate-matching rules
-    app/db.py         SQLite storage
-    app/llm.py        Mock and Groq analysis
-    app/hubspot.py    Placeholder
-    app/__init__.py   Marks app as a Python package
-    n8n/              Workflow export (placeholder)
-    evals/            Sample CSV and evaluation placeholder
-    tests/            Automated tests
+n8n receives the enquiry and calls the Python API. The LLM, approval and HubSpot
+logic all live in Python. If the HubSpot contact does not exist, `/review` stops
+before calling the LLM.
 
-## 4. Prerequisites
-- Python 3.10 or newer
-- VS Code with the Python extension
-- Postman
+**Edit** lets the reviewer change `priority`, `intent`, `action` or `summary` with
+a command such as `/edit 4 priority high`. The value is validated, the original
+analysis is kept, and the review is sent again for a decision.
 
-## 5. Install (Windows PowerShell)
-Open the `ai-crm-copilot` folder in VS Code (File > Open Folder), then
-Terminal > New Terminal:
+**Stack:** Python, FastAPI, Pydantic, SQLite, Groq (`openai/gpt-oss-20b`),
+Telegram Bot API, HubSpot API, n8n Community Edition in Docker, pytest.
 
-    python -m venv .venv
-    .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-    Copy-Item .env.example .env
+## Safety choices
 
-These commands call the virtual environment's Python directly, so you do not
-need to activate it or change the PowerShell execution policy.
+- The app writes to HubSpot only after a person approves the review.
+- It can write five contact properties only, all starting with `ai_`.
+- It never creates or deletes contacts.
+- A completed sync is not repeated. A failed sync can be retried.
+- If HubSpot already holds the same values, nothing is written.
+- Missing budget, timeline or requirements are reported as `unknown`.
+- The LLM is sent the message and company, not the name or email fields. Anything
+  personal typed inside the message is still sent.
+- The app's logs hold step names, IDs and result codes, not names, emails or
+  messages.
 
-## 6. Run the server
-    .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
+The message is also shown in Telegram, the analysis is stored in SQLite, and n8n
+may keep the data of failed runs. Use fictional data.
 
-Open http://127.0.0.1:8000/health or http://127.0.0.1:8000/docs.
-Press Ctrl+C to stop.
+## Evaluation
 
-## 7. Test with Postman
-**Health:** GET `http://127.0.0.1:8000/health` returns `200` and `{"status":"ok"}`.
+Baseline on 100 synthetic enquiries, using the first version of the prompt:
 
-**Webhook:** POST `http://127.0.0.1:8000/webhook/contact`.
-Choose Body > raw > JSON:
+| Metric | Baseline |
+|---|---:|
+| Intent accuracy | 96/100 |
+| Priority accuracy | 83/100 |
+| Budget handling | 100/100 |
+| Timeline handling | 100/100 |
 
-    {
-      "name": "Asha Verma",
-      "email": "asha@example.com",
-      "company": "Demo Labs",
-      "message": "Can we see a demo of your support chatbot?"
-    }
+Budget and timeline handling means `unknown` was used when the fact was not
+stated, and not used when it was. It does not show that amounts or dates were
+extracted correctly.
 
-| Try | Expected |
-|---|---|
-| Send once | 201, `accepted` |
-| Send again | 200, `duplicate` |
-| Change only the message | 201, `accepted`, `known_contact: true` |
-| Change email to `abc` | 422, `invalid_input` |
+The baseline exposed a prompt injection weakness: in row 98 the message asked for
+high priority and the model gave it. The priority instructions were then revised.
+**The new prompt has not yet been tested against the real model**, and prompt
+instructions alone cannot guarantee protection. Human approval remains the key
+safeguard before any HubSpot update.
 
-To start fresh, stop the server and delete `crm_copilot.db`.
+The messages are synthetic, the labels were created with AI assistance, and the
+same examples are used to refine the prompt. These results do not establish
+real-world accuracy.
 
-**Analyze:** POST `http://127.0.0.1:8000/analyze`
+[Evaluation details](docs/evaluation.md)
 
-    {
-      "company": "Demo Labs",
-      "message": "Can we see a demo of your support chatbot?"
-    }
+## Screenshots
 
-Returns `200` with the fixed JSON. `source` is `mock` or `groq`.
-To use Groq, set `LLM_MODE=groq` and `GROQ_API_KEY` in `.env`, then restart the server.
-In Groq mode the message and company are sent to Groq, so use fictional data only.
+**Human approval in Telegram**
 
-## 8. Run tests
-    .\.venv\Scripts\python.exe -m pytest
-
-## 9. Implemented
-- Health and webhook endpoints
-- Input validation with length limits
-- Duplicate check: same email and same message (ignoring case and extra spaces)
-- Logging without names, emails or messages
-- LLM analysis with mock mode and Groq strict JSON output
-- Tests
-
-## 10. Not implemented yet
-- Phase 3: Telegram or Slack approval
-- Phase 4: HubSpot updates and loop protection
-- Phase 5: execution logs, 100-contact evaluation
-- Phase 6: documentation and demo video
-
-**Security:** the webhook has no authentication yet. Keep it on your own machine
-(the default) and do not expose it to the internet. Use fictional data only.
-
-
-## Demo
-
-### Human approval on Telegram
 ![Telegram approval](docs/images/1-telegram-approval.png)
 
-### HubSpot updated after approval
-![HubSpot fields](docs/images/2-hubspot-updated.png)
+**HubSpot after approval**
 
-### Loop protection
-![Second sync skipped](docs/images/3-loop-protection.png)
+![HubSpot updated](docs/images/2-hubspot-updated.png)
 
-### Duplicate detection
-![Duplicate enquiry](docs/images/4-duplicate-check.png)
+**A second sync is skipped**
+
+![Loop protection](docs/images/3-loop-protection.png)
+
+**Duplicate enquiry**
+
+![Duplicate check](docs/images/4-duplicate-check.png)
+
+## Setup (Windows PowerShell)
+
+You need Python (developed on 3.13), Docker Desktop, a Telegram bot and a HubSpot
+account. Groq is optional because mock mode works without a key.
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+Copy-Item .env.example .env
+```
+
+Fill in `.env`. Never commit it.
+
+| Setting | Meaning |
+|---|---|
+| `LLM_MODE` | `mock` (keyword matching, not AI) or `groq` |
+| `GROQ_API_KEY` | Needed for `groq` |
+| `TELEGRAM_BOT_TOKEN` | From @BotFather |
+| `TELEGRAM_CHAT_ID` | Run the bot with this empty, message it, and it prints your ID |
+| `HUBSPOT_SERVICE_KEY` | Service key with contact read and write |
+
+In HubSpot, create these contact properties: `ai_intent`, `ai_priority`,
+`ai_summary`, `ai_next_action`, `ai_review_id`. The contact must already exist.
+
+### Run
+
+Use two terminals:
+
+```powershell
+python -m uvicorn app.main:app --reload   # API on 127.0.0.1:8000
+python -m app.telegram                    # bot, run only one copy
+```
+
+Run both from the project folder with the virtual environment active.
+
+n8n reaches the API at `http://host.docker.internal:8000`, because `localhost`
+inside a container means the container itself. With Docker Desktop on Windows this
+works with the default command above. If your Docker setup cannot connect, adding
+`--host 0.0.0.0` helps, but it also exposes this unauthenticated API to your
+network.
+
+## n8n
+
+**Fresh setup only.** If an `n8n` container already exists, use `docker start n8n`.
+
+n8n encrypts saved credentials with a key. Keep it in a file outside this project.
+This creates one only if the file does not exist, without printing the key:
+
+```powershell
+$file = "$env:USERPROFILE\.n8n-secrets\n8n.env"
+if (-not (Test-Path $file)) {
+    New-Item -ItemType Directory -Force -Path (Split-Path $file) | Out-Null
+    $bytes = New-Object byte[] 32
+    [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+    $key = -join ($bytes | ForEach-Object { $_.ToString("x2") })
+    Set-Content -Path $file -Value "N8N_ENCRYPTION_KEY=$key" -Encoding ascii
+    Remove-Variable key, bytes
+}
+```
+
+```powershell
+docker volume create n8n_data
+
+docker run -d --name n8n --restart unless-stopped `
+  -p 127.0.0.1:5678:5678 `
+  --env-file "$env:USERPROFILE\.n8n-secrets\n8n.env" `
+  -e GENERIC_TIMEZONE="Asia/Kolkata" -e TZ="Asia/Kolkata" `
+  -e N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true `
+  -v n8n_data:/home/node/.n8n `
+  docker.n8n.io/n8nio/n8n
+```
+
+- Generate your own key for a new installation.
+- An existing `n8n_data` volume needs its original key. Do not generate a new one.
+- Back the key up in a password manager. Never share or commit it.
+
+Open http://localhost:5678, import `n8n/workflow.json`, click **Execute**,
+then send one test enquiry:
+
+```powershell
+$body = @{
+  name    = "Priya Sharma"
+  email   = "priya.sharma@example.com"
+  company = "ABC Technologies"
+  message = "We would like a chatbot demo next week. Our budget is around 2 lakh."
+} | ConvertTo-Json
+
+Invoke-RestMethod -Method Post -Uri "http://localhost:5678/webhook-test/contact-enquiry" -ContentType "application/json" -Body $body
+```
+
+The test URL accepts one request per click. The reply is `sent_for_approval` with
+a `review_id`, or `duplicate` with a `record_id` if this enquiry was sent before.
+
+## API
+
+| Endpoint | Body | Purpose |
+|---|---|---|
+| `GET /health` | none | Is the API running? |
+| `POST /webhook/contact` | `name`, `email`, `message`, `company` (optional) | Validate and de-duplicate |
+| `POST /analyze` | `message`, `company` (optional) | LLM analysis only, saves nothing |
+| `POST /review` | `message`, `company` and `email` (both optional) | Analyse and send to Telegram |
+| `GET /reviews/{id}` | none | Review and HubSpot status |
+| `POST /reviews/{id}/sync` | none | Retry a failed HubSpot update |
+
+Without an `email`, a review is not linked to HubSpot.
+
+Interactive docs: http://127.0.0.1:8000/docs
+
+## Tests, logs and evaluation
+
+```powershell
+python -m pytest                        # no real Telegram, HubSpot or LLM calls
+python -m app.logs                      # recent execution log
+python -m evals.run_eval --mode mock    # free check of the script, not AI
+python -m evals.run_eval --mode groq    # real model, slow on the free plan
+```
+
+The evaluation skips rows already in `evals/results_<mode>.csv`, so it can resume
+after a rate limit. Rename or delete that file to start a fresh run.
+
+## Project layout
+
+```
+app/        API, validation, storage, LLM, approval, Telegram, HubSpot, logs
+n8n/        Workflow export
+evals/      Dataset, script and baseline results
+docs/       Evaluation notes and screenshots
+tests/      Automated tests
+```
+
+## Known limitations
+
+- No authentication on the API or webhook. Keep both on your own machine.
+- If `/review` fails after an enquiry is saved, resending it returns `duplicate`.
+- Calling `/review` twice creates two reviews.
+- A review can stay `syncing` if the program stops during a HubSpot update.
+- Duplicate check matches the same email and message only, ignoring case and spaces.
+- Prompt changes cannot guarantee protection against prompt injection.
