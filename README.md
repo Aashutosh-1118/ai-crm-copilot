@@ -52,25 +52,27 @@ may keep the data of failed runs. Use fictional data.
 
 ## Evaluation
 
-Baseline on 100 synthetic enquiries, using the first version of the prompt:
+Results on 100 synthetic enquiries, before and after revising the prompt:
 
-| Metric | Baseline |
-|---|---:|
-| Intent accuracy | 96/100 |
-| Priority accuracy | 83/100 |
-| Budget handling | 100/100 |
-| Timeline handling | 100/100 |
+| Metric | First prompt | Revised prompt |
+|---|---:|---:|
+| Intent accuracy | 96/100 | 92/100 |
+| Priority accuracy | 83/100 | 96/100 |
+| Budget handling | 100/100 | 100/100 |
+| Timeline handling | 100/100 | 100/100 |
+
+Priority improved, but intent got worse.
 
 Budget and timeline handling means `unknown` was used when the fact was not
 stated, and not used when it was. It does not show that amounts or dates were
 extracted correctly.
 
-The baseline exposed a prompt injection weakness: in row 98 the message asked for
+The first run exposed a prompt injection weakness: in row 98 the message asked for
 high priority and the model gave it. The revised prompt treats customer text as
-untrusted data and tells the model not to obey priority requests inside it.
-**It has not yet been tested against the real model**, so the weakness cannot be
-called fixed. Prompt instructions alone cannot guarantee protection. Human approval remains the key
-safeguard before any HubSpot update.
+untrusted data and tells the model not to obey priority requests inside it. Row 98
+was rated low in the second run. This is one test case, so it does not show the
+weakness is solved. Human approval remains the key safeguard before any HubSpot
+update.
 
 The messages are synthetic, the labels were created with AI assistance, and the
 same examples are used to refine the prompt. These results do not establish
@@ -227,7 +229,7 @@ after a rate limit. Rename or delete that file to start a fresh run.
 ```
 app/        API, validation, storage, LLM, approval, Telegram, HubSpot, logs
 n8n/        Workflow export
-evals/      Dataset, script and baseline results
+evals/      Dataset, script and results
 docs/       Evaluation notes and screenshots
 tests/      Automated tests
 ```
