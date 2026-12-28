@@ -1,7 +1,0 @@
-Scored 100 of 100 contacts.
-Intent correct: 92/100 (92%)
-  check rows: 23, 29, 33, 52, 54, 56, 59, 64
-Priority correct: 96/100 (96%)
-  check rows: 23, 24, 25, 61
-Budget handled correctly: 100/100 (100%)
-Timeline handled correctly: 100/100 (100%)
