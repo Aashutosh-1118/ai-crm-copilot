@@ -39,6 +39,7 @@ Telegram Bot API, HubSpot API, n8n Community Edition in Docker, pytest.
 - The app writes to HubSpot only after a person approves the review.
 - It can write five contact properties only, all starting with `ai_`.
 - It never creates or deletes contacts.
+- Every API endpoint except `/health` needs an API key.
 - A completed sync is not repeated. A failed sync can be retried.
 - If HubSpot already holds the same values, nothing is written.
 - Missing budget, timeline or requirements are reported as `unknown`.
@@ -119,11 +120,20 @@ Fill in `.env`. Never commit it.
 
 | Setting | Meaning |
 |---|---|
+| `API_KEY` | Required. A long random value that callers send as `X-API-Key` |
 | `LLM_MODE` | `mock` (keyword matching, not AI) or `groq` |
 | `GROQ_API_KEY` | Needed for `groq` |
 | `TELEGRAM_BOT_TOKEN` | From @BotFather |
 | `TELEGRAM_CHAT_ID` | Run the bot with this empty, message it, and it prints your ID |
 | `HUBSPOT_SERVICE_KEY` | Service key with contact read and write |
+
+To create an `API_KEY` on your clipboard without printing it:
+
+```powershell
+$bytes = New-Object byte[] 32
+[System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+-join ($bytes | ForEach-Object { $_.ToString("x2") }) | Set-Clipboard
+```
 
 In HubSpot, create these contact properties: `ai_intent`, `ai_priority`,
 `ai_summary`, `ai_next_action`, `ai_review_id`. The contact must already exist.
@@ -142,8 +152,8 @@ Run both from the project folder with the virtual environment active.
 n8n reaches the API at `http://host.docker.internal:8000`, because `localhost`
 inside a container means the container itself. With Docker Desktop on Windows this
 works with the default command above. If your Docker setup cannot connect, adding
-`--host 0.0.0.0` helps, but it also exposes this unauthenticated API to your
-network.
+`--host 0.0.0.0` helps, but it also exposes the API to your network. The API key
+travels over plain HTTP, so do this only on a network you trust.
 
 ## n8n
 
@@ -180,8 +190,10 @@ docker run -d --name n8n --restart unless-stopped `
 - An existing `n8n_data` volume needs its original key. Do not generate a new one.
 - Back the key up in a password manager. Never share or commit it.
 
-Open http://localhost:5678, import `n8n/workflow.json`, click **Execute**,
-then send one test enquiry:
+Open http://localhost:5678 and import `n8n/workflow.json`. Create a **Header Auth**
+credential with name `X-API-Key` and your `API_KEY` as the value, and select it in
+both **Save enquiry** and **Send for approval**. Then click **Execute** and send
+one test enquiry:
 
 ```powershell
 $body = @{
@@ -198,6 +210,9 @@ The test URL accepts one request per click. The reply is `sent_for_approval` wit
 a `review_id`, or `duplicate` with a `record_id` if this enquiry was sent before.
 
 ## API
+
+All endpoints except `GET /health` need the header `X-API-Key`. A missing or wrong
+key returns 401. On the docs page, use **Authorize**.
 
 | Endpoint | Body | Purpose |
 |---|---|---|
@@ -236,7 +251,8 @@ tests/      Automated tests
 
 ## Known limitations
 
-- No authentication on the API or webhook. Keep both on your own machine.
+- The API uses one shared key, with no user accounts.
+- The n8n webhook has no authentication. Keep it on your own machine.
 - If `/review` fails after an enquiry is saved, resending it returns `duplicate`.
 - Calling `/review` twice creates two reviews.
 - A review can stay `syncing` if the program stops during a HubSpot update.

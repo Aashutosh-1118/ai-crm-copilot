@@ -19,6 +19,10 @@ for noisy in ("httpx2", "httpcore2", "httpx", "httpcore"):
     logging.getLogger(noisy).setLevel(logging.WARNING)
 
 
+CONNECT_ATTEMPTS = 3
+RETRY_SECONDS = 2.0
+
+
 class TelegramError(Exception):
     """A Telegram call failed. The message never contains the token."""
 
@@ -31,18 +35,33 @@ def chat_id() -> str:
     return os.getenv("TELEGRAM_CHAT_ID", "").strip()
 
 
+def _post(url: str, payload: dict, timeout: float):
+    # local_address="0.0.0.0" makes the connection use IPv4. Some networks have
+    # an unreliable IPv6 route to Telegram.
+    transport = httpx2.HTTPTransport(local_address="0.0.0.0")
+    with httpx2.Client(transport=transport) as client:
+        return client.post(url, json=payload, timeout=timeout)
+
+
 def call(method: str, payload: dict, timeout: float = 15.0):
     token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
     if not token:
         raise TelegramError("TELEGRAM_BOT_TOKEN is missing")
-    try:
-        response = httpx2.post(
-            f"https://api.telegram.org/bot{token}/{method}", json=payload, timeout=timeout
-        )
-        data = response.json()
-    except (httpx2.HTTPError, ValueError) as error:
-        # "from None" drops the original error, which could include the URL.
-        raise TelegramError(f"{method}: {type(error).__name__}") from None
+    url = f"https://api.telegram.org/bot{token}/{method}"
+    for attempt in range(1, CONNECT_ATTEMPTS + 1):
+        try:
+            data = _post(url, payload, timeout).json()
+            break
+        except (httpx2.ConnectError, httpx2.ConnectTimeout) as error:
+            # The request never reached Telegram, so sending it again cannot
+            # create a second message.
+            if attempt == CONNECT_ATTEMPTS:
+                raise TelegramError(f"{method}: {type(error).__name__}") from None
+            time.sleep(RETRY_SECONDS)
+        except (httpx2.HTTPError, ValueError) as error:
+            # Not retried: Telegram may already have received it.
+            # "from None" drops the original error, which could include the URL.
+            raise TelegramError(f"{method}: {type(error).__name__}") from None
     if not data.get("ok"):
         raise TelegramError(f"{method}: {data.get('description', 'unknown error')}")
     return data["result"]

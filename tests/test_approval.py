@@ -94,10 +94,11 @@ def test_telegram_failure_is_recorded(client, sent, monkeypatch):
 def test_token_is_not_logged(client, monkeypatch, caplog):
     monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "secret-token-123")
 
-    def refuse(url, **kwargs):
+    def refuse(url, *args, **kwargs):
         raise telegram.httpx2.ConnectError(f"cannot reach {url}")
 
-    monkeypatch.setattr(telegram.httpx2, "post", refuse)
+    monkeypatch.setattr(telegram, "_post", refuse)
+    monkeypatch.setattr(telegram, "RETRY_SECONDS", 0)
     with caplog.at_level(logging.DEBUG), pytest.raises(telegram.TelegramError) as error:
         telegram.call("getMe", {})
     assert "secret-token-123" not in str(error.value) + caplog.text

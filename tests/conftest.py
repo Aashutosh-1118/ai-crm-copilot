@@ -15,4 +15,5 @@ def client(tmp_path, monkeypatch) -> TestClient:
     monkeypatch.setenv("TELEGRAM_CHAT_ID", "")
     # ...or touch your real CRM.
     monkeypatch.setenv("HUBSPOT_SERVICE_KEY", "")
-    return TestClient(app)
+    monkeypatch.setenv("API_KEY", "test-key")
+    return TestClient(app, headers={"X-API-Key": "test-key"})

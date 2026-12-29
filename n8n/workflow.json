@@ -22,6 +22,8 @@
       "parameters": {
         "method": "POST",
         "url": "http://host.docker.internal:8000/webhook/contact",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ name: $json.body.name, email: $json.body.email, message: $json.body.message, company: $json.body.company }) }}",
@@ -75,6 +77,8 @@
       "parameters": {
         "method": "POST",
         "url": "http://host.docker.internal:8000/review",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ email: $('Webhook').item.json.body.email, company: $('Webhook').item.json.body.company, message: $('Webhook').item.json.body.message }) }}",

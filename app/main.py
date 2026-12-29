@@ -4,11 +4,12 @@ import os
 import sqlite3
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException, Request, Response, status
+from fastapi import Depends, FastAPI, HTTPException, Request, Response, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from app import approval, db, hubspot, llm, rules, sync, telegram
+from app.security import require_api_key
 from app.schemas import (
     AnalysisResponse,
     AnalyzeRequest,
@@ -28,6 +29,9 @@ logging.basicConfig(
     format="%(asctime)s %(levelname)s %(name)s: %(message)s",
 )
 logger = logging.getLogger("crm_copilot")
+
+# Added to every endpoint except /health.
+PROTECTED = [Depends(require_api_key)]
 
 app = FastAPI(title="AI CRM Copilot", version="0.4.0")
 
@@ -72,7 +76,12 @@ def health() -> HealthResponse:
     return HealthResponse(status="ok")
 
 
-@app.post("/webhook/contact", response_model=WebhookResponse, status_code=status.HTTP_201_CREATED)
+@app.post(
+    "/webhook/contact",
+    response_model=WebhookResponse,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=PROTECTED,
+)
 def receive_contact(enquiry: ContactEnquiry, response: Response) -> WebhookResponse:
     record_id, is_duplicate, known_contact = db.save_enquiry(
         database_path(),
@@ -87,13 +96,18 @@ def receive_contact(enquiry: ContactEnquiry, response: Response) -> WebhookRespo
     return WebhookResponse(status=result, record_id=record_id, known_contact=known_contact)
 
 
-@app.post("/analyze", response_model=AnalysisResponse)
+@app.post("/analyze", response_model=AnalysisResponse, dependencies=PROTECTED)
 def analyze(request: AnalyzeRequest) -> AnalysisResponse:
     """Suggest a classification. Nothing is saved or sent to a CRM."""
     return llm.analyse_enquiry(request.message, request.company)
 
 
-@app.post("/review", response_model=ReviewCreated, status_code=status.HTTP_201_CREATED)
+@app.post(
+    "/review",
+    response_model=ReviewCreated,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=PROTECTED,
+)
 def request_review(request: ReviewRequest) -> ReviewCreated:
     """Analyse an enquiry and send it to the reviewer on Telegram."""
     if not telegram.is_configured():
@@ -126,7 +140,7 @@ def request_review(request: ReviewRequest) -> ReviewCreated:
     return ReviewCreated(review_id=review_id, status="pending")
 
 
-@app.get("/reviews/{review_id}", response_model=ReviewStatus)
+@app.get("/reviews/{review_id}", response_model=ReviewStatus, dependencies=PROTECTED)
 def read_review(review_id: int) -> ReviewStatus:
     review = db.get_review(database_path(), review_id)
     if review is None:
@@ -135,7 +149,7 @@ def read_review(review_id: int) -> ReviewStatus:
     return ReviewStatus(**review, hubspot=link.get("sync"), hubspot_error=link.get("error"))
 
 
-@app.post("/reviews/{review_id}/sync", response_model=SyncResult)
+@app.post("/reviews/{review_id}/sync", response_model=SyncResult, dependencies=PROTECTED)
 def retry_sync(review_id: int) -> SyncResult:
     """Retry a failed HubSpot update. A finished sync is never repeated."""
     return SyncResult(result=sync.sync_review(database_path(), review_id))
